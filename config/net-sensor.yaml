@@ -1,0 +1,14 @@
+server_addr: "ip:5000"
+node_id: "ubuntu-germany-net"
+
+iface: "ens3"
+pcap_filter: "tcp"
+snapshot_len: 65535
+promiscuous: true
+
+tls:
+  enabled: true
+  ca_path: "/root/sov/config/pki/ca.crt"
+  cert_path: "/root/sov/config/pki/sensor-net.crt"
+  key_path: "/root/sov/config/pki/sensor-net.key"
+  server_name: "sov-analyzer"

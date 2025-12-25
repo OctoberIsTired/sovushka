@@ -1,0 +1,15 @@
+server_addr: "ip:5000"
+node_id: "ubuntu-germany"
+
+log_paths:
+  - "/var/log/auth.log"
+  - "/var/log/syslog"
+
+poll_interval_ms: 1000
+
+tls:
+  enabled: true
+  ca_path: "/root/sov/config/pki/ca.crt"
+  cert_path: "/root/sov/config/pki/sensor-node.crt"
+  key_path: "/root/sov/config/pki/sensor-node.key"
+  server_name: "sov-analyzer"

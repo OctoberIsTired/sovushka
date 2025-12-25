@@ -1,0 +1,15 @@
+server_addr: "192.168.0.102:5000"
+node_id: "win-net-01"
+
+iface: "\\Device\\NPF_{XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}"
+pcap_filter: "tcp"
+snapshot_len: 65535
+promiscuous: true
+
+tls:
+  enabled: true
+  ca_path: "config/pki/ca.crt"
+  cert_path: "config/pki/sensor-net.crt"
+  key_path: "config/pki/sensor-net.key"
+  server_name: "sov-analyzer"
+

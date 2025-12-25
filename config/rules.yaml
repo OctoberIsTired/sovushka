@@ -1,0 +1,62 @@
+version: "1.0"
+
+rules:
+  # Linux: неудачный SSH логин
+  - id: "NODE_SSH_FAILED"
+    name: "SSH failed login"
+    description: "Failed SSH login attempt"
+    scope: "Node"
+    method: "Signature"
+    severity: 5
+    signature:
+      pattern: "Failed password"
+      is_regex: false
+      target: "node.raw_line"
+
+  # Linux: sudo
+  - id: "NODE_SUDO"
+    name: "Sudo usage"
+    description: "User used sudo"
+    scope: "Node"
+    method: "Signature"
+    severity: 2
+    signature:
+      pattern: "sudo"
+      is_regex: false
+      target: "node.raw_line"
+
+  # Windows: failed logon (EventID 4625)
+  - id: "WIN_FAILED_LOGON"
+    name: "Windows failed logon"
+    description: "Failed Windows login"
+    scope: "Node"
+    method: "Signature"
+    severity: 5
+    signature:
+      pattern: "<EventID>4625</EventID>"
+      is_regex: false
+      target: "node.raw_line"
+
+  # Windows: process creation (EventID 4688)
+  - id: "WIN_PROCESS_CREATE"
+    name: "Windows process creation"
+    description: "Process created"
+    scope: "Node"
+    method: "Signature"
+    severity: 2
+    signature:
+      pattern: "<EventID>4688</EventID>"
+      is_regex: false
+      target: "node.raw_line"
+
+  # Network: Обращение к конкретному домену (для теста)
+  - id: "NET_SUSPICIOUS_DOMAIN"
+    name: "Suspicious Domain Access"
+    description: "Access to example.com detected"
+    scope: "Net"
+    method: "Signature"
+    severity: 3
+    signature:
+      pattern: "example.com"
+      is_regex: false
+      target: "net.payload"

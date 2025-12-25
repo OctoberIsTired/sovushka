@@ -1,0 +1,17 @@
+server_addr: "192.168.0.102:5000"
+node_id: "win-node-01"
+
+log_paths:
+  - "Security"
+  - "System"
+  - "Application"
+
+poll_interval_ms: 1000
+
+tls:
+  enabled: true
+  ca_path: "config/pki/ca.crt"
+  cert_path: "config/pki/sensor-node.crt"
+  key_path: "config/pki/sensor-node.key"
+  server_name: "sov-analyzer"
+

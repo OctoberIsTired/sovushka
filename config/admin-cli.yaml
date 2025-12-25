@@ -1,0 +1,8 @@
+server_addr: "ip"
+
+tls:
+  enabled: true
+  ca_path: "/root/sov/config/pki/ca.crt"
+  cert_path: "/root/sov/config/pki/admin.crt"
+  key_path: "/root/sov/config/pki/admin.key"
+  server_name: "sov-analyzer"

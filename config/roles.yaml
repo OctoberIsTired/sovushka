@@ -1,0 +1,7 @@
+bindings:
+  - username: "secadmin"
+    role: "SecurityAdmin"
+  - username: "operator1"
+    role: "Operator"
+  - username: "sov-operator"
+    role: "Operator"

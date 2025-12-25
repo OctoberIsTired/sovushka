@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>SOV Dashboard (mTLS Secured)</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0d1117; color: #c9d1d9; padding: 20px; }
+        h1 { color: #58a6ff; border-bottom: 1px solid #30363d; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Топ бар */
+        .top-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px; }
+        #status { font-size: 12px; color: #8b949e; margin-bottom: 5px;}
+        
+        .controls { display: flex; gap: 15px; align-items: center; }
+        
+        input[type="text"] {
+            background: #0d1117; border: 1px solid #30363d; color: #c9d1d9;
+            padding: 6px 12px; border-radius: 6px; outline: none; font-size: 14px; min-width: 250px;
+        }
+        input[type="text"]:focus { border-color: #58a6ff; }
+
+        /* --- Переключатель (Toggle Switch) --- */
+        .toggle-container { display: flex; align-items: center; font-size: 13px; color: #c9d1d9; }
+        .switch { position: relative; display: inline-block; width: 34px; height: 18px; margin-right: 8px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #30363d; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #238636; }
+        input:checked + .slider:before { transform: translateX(16px); }
+
+        /* Таблица */
+        table { width: 100%; border-collapse: collapse; background: #161b22; border-radius: 6px; overflow: hidden; table-layout: fixed; }
+        
+        th { 
+            background: #21262d; color: #8b949e; padding: 12px; text-align: left; 
+            text-transform: uppercase; font-size: 12px; cursor: pointer; user-select: none;
+        }
+        th:hover { color: #58a6ff; background: #262c36; }
+        th span.sort-icon { margin-left: 5px; font-size: 10px; }
+
+        /* Ширина колонок */
+        th:nth-child(1) { width: 100px; } /* Время */
+        th:nth-child(2) { width: 60px; }  /* Ур. */
+        th:nth-child(3) { width: 120px; } /* Узел */
+        th:nth-child(4) { width: 150px; } /* Источник */
+        th:nth-child(5) { width: auto; }  /* Событие */
+
+        td { padding: 12px; border-bottom: 1px solid #30363d; font-size: 14px; vertical-align: top; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #1c2128; }
+
+        /* Бейджи */
+        .node-badge { background: #238636; color: white; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-family: monospace; }
+        
+        /* Уровни критичности */
+        .severity-badge {
+            display: inline-block; width: 20px; height: 20px; text-align: center; line-height: 20px;
+            border-radius: 50%; font-size: 12px; font-weight: bold; margin-right: 8px; color: #fff;
+        }
+        .sev-3 { background-color: #ff7b72; box-shadow: 0 0 8px rgba(255, 123, 114, 0.4); }
+        .sev-2 { background-color: #d29922; }
+        .sev-1 { background-color: #3fb950; }
+        
+        .secure-tag { font-size: 0.5em; vertical-align: middle; border: 1px solid #3fb950; color: #3fb950; padding: 2px 5px; border-radius: 4px; }
+
+        /* Аккордеон */
+        .log-summary { cursor: pointer; display: flex; align-items: center; color: #c9d1d9; font-weight: 500; }
+        .log-summary:hover { color: #58a6ff; }
+        .arrow-icon { margin-right: 8px; font-size: 10px; transition: transform 0.2s; color: #8b949e; }
+        
+        .log-details { 
+            display: none; 
+            margin-top: 8px; 
+            background: #090c10; /* Чуть темнее */
+            border: 1px solid #30363d; 
+            border-radius: 4px; 
+            padding: 10px;
+        }
+        
+        .raw-content {
+            font-family: 'Consolas', 'Courier New', monospace; 
+            font-size: 13px;
+            line-height: 1.4;
+            color: #e6edf3;
+            /* ВАЖНО для отображения полного текста: */
+            white-space: pre-wrap;       /* Учитывает \n */
+            overflow-wrap: anywhere;     /* Ломает длинные слова/URL */
+            max-height: 400px;           /* Максимальная высота */
+            overflow-y: auto;            /* Скролл если длиннее */
+            margin: 0;
+            padding-right: 5px;
+        }
+        
+        /* Стили скроллбара для raw-content */
+        .raw-content::-webkit-scrollbar { width: 8px; }
+        .raw-content::-webkit-scrollbar-track { background: #0d1117; }
+        .raw-content::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        .raw-content::-webkit-scrollbar-thumb:hover { background: #58a6ff; }
+
+        .row-open .arrow-icon { transform: rotate(90deg); color: #58a6ff; }
+        .row-open .log-details { display: block; animation: fadeIn 0.2s ease-in-out; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <h1>
+        <div>🛡️ SOV Security Monitor <span class="secure-tag">SECURE</span></div>
+    </h1>
+
+    <div class="top-bar">
+        <div>
+            <div id="status">Инициализация...</div>
+        </div>
+        
+        <div class="controls">
+            <label class="toggle-container">
+                <label class="switch">
+                    <input type="checkbox" id="autoUpdateToggle" checked onchange="toggleAutoUpdate()">
+                    <span class="slider"></span>
+                </label>
+                <span>Авто-обновление</span>
+            </label>
+
+            <input type="text" id="searchInput" placeholder="🔍 Поиск..." onkeyup="handleFilter()">
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th onclick="handleSort('timestamp')">Время <span id="sort-timestamp" class="sort-icon">▼</span></th>
+                <th onclick="handleSort('severity')">Ур. <span id="sort-severity" class="sort-icon"></span></th>
+                <th onclick="handleSort('node_id')">Узел <span id="sort-node_id" class="sort-icon"></span></th>
+                <th onclick="handleSort('source')">Источник <span id="sort-source" class="sort-icon"></span></th>
+                <th onclick="handleSort('rule_description')">Событие <span id="sort-rule_description" class="sort-icon"></span></th>
+            </tr>
+        </thead>
+        <tbody id="logs-body">
+        </tbody>
+    </table>
+
+    <script>
+        let rawData = [];
+        let currentSort = { col: 'timestamp', asc: false };
+        let filterText = "";
+        let isAutoUpdateEnabled = true;
+
+        function getSeverityWeight(levelStr) {
+            const lower = levelStr.toLowerCase();
+            if (lower.includes("high") || lower.includes("critical")) return 3;
+            if (lower.includes("medium") || lower.includes("warn")) return 2;
+            return 1; 
+        }
+
+        // --- ФОРМАТТЕР ДЛЯ ЛОГОВ ---
+        function formatRawData(text) {
+            if (!text) return "";
+            // 1. Заменяем ".." на реальные переносы строк (для HTTP заголовков)
+            let formatted = text.replace(/\.\./g, "\n");
+            // 2. Убираем лишние пробелы по краям
+            return formatted.trim();
+        }
+
+        function toggleAutoUpdate() {
+            isAutoUpdateEnabled = document.getElementById('autoUpdateToggle').checked;
+            const statusDiv = document.getElementById("status");
+            
+            if (isAutoUpdateEnabled) {
+                statusDiv.textContent = "Возобновление...";
+                updateLogs();
+            } else {
+                statusDiv.textContent = "⏸️ Обновление приостановлено (Пауза)";
+                statusDiv.style.color = "#d29922";
+            }
+        }
+
+        function updateLogs() {
+            if (!isAutoUpdateEnabled) return;
+
+            var xhr = new XMLHttpRequest();
+            xhr.open("GET", "/api/logs", true);
+            
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4) {
+                    var statusDiv = document.getElementById("status");
+                    
+                    if (xhr.status === 200) {
+                        try {
+                            if (!isAutoUpdateEnabled) return;
+                            rawData = JSON.parse(xhr.responseText);
+                            renderTable();
+                            statusDiv.textContent = "🟢 Онлайн. Последнее обновление: " + new Date().toLocaleTimeString();
+                            statusDiv.style.color = "#3fb950"; 
+                        } catch (e) {
+                            console.error("JSON Error", e);
+                        }
+                    } else if (xhr.status === 0) {
+                        statusDiv.textContent = "🔴 Ошибка сети";
+                        statusDiv.style.color = "#ff7b72";
+                    } else {
+                        statusDiv.textContent = "⚠️ Ошибка сервера: " + xhr.status;
+                        statusDiv.style.color = "#d29922";
+                    }
+                }
+            };
+            xhr.send();
+        }
+
+        function handleFilter() {
+            filterText = document.getElementById('searchInput').value.toLowerCase();
+            renderTable();
+        }
+
+        function handleSort(column) {
+            if (currentSort.col === column) {
+                currentSort.asc = !currentSort.asc;
+            } else {
+                currentSort.col = column;
+                currentSort.asc = true;
+                if (column === 'timestamp' || column === 'severity') currentSort.asc = false;
+            }
+            renderTable();
+        }
+
+        function toggleDetails(element) {
+            const container = element.parentElement;
+            container.classList.toggle('row-open');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById("logs-body");
+            
+            let processedData = rawData.filter(item => {
+                if (!filterText) return true;
+                return item.node_id.toLowerCase().includes(filterText) ||
+                       item.source.toLowerCase().includes(filterText) ||
+                       item.description.toLowerCase().includes(filterText) ||
+                       item.rule_description.toLowerCase().includes(filterText);
+            });
+
+            processedData.sort((a, b) => {
+                let valA = a[currentSort.col];
+                let valB = b[currentSort.col];
+                if (currentSort.col === 'severity') {
+                    valA = getSeverityWeight(a.alert_level);
+                    valB = getSeverityWeight(b.alert_level);
+                }
+                if (valA < valB) return currentSort.asc ? -1 : 1;
+                if (valA > valB) return currentSort.asc ? 1 : -1;
+                return 0;
+            });
+
+            document.querySelectorAll('.sort-icon').forEach(el => el.textContent = '');
+            const icon = document.getElementById('sort-' + currentSort.col);
+            if (icon) icon.textContent = currentSort.asc ? '▲' : '▼';
+
+            let html = "";
+            if (processedData.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='5' style='text-align:center; color:#8b949e; padding: 20px;'>Нет данных</td></tr>";
+                return;
+            }
+
+            for (let i = 0; i < processedData.length; i++) {
+                let log = processedData[i];
+                const sevWeight = getSeverityWeight(log.alert_level);
+                
+                // Форматируем грязный лог перед вставкой
+                const formattedDesc = formatRawData(log.description);
+
+                html += "<tr>";
+                html += `<td style="white-space:nowrap; color:#8b949e;">${log.timestamp}</td>`;
+                html += `<td><span class="severity-badge sev-${sevWeight}">${sevWeight}</span></td>`;
+                html += `<td><span class='node-badge'>${log.node_id}</span></td>`;
+                html += `<td>${log.source}</td>`;
+                html += `<td>
+                            <div class="event-container">
+                                <div class="log-summary" onclick="toggleDetails(this)">
+                                    <span class="arrow-icon">▶</span>
+                                    <span>${log.rule_description}</span>
+                                </div>
+                                <div class="log-details">
+                                    <div style="font-size:11px; color:#58a6ff; margin-bottom:4px;">RAW DATA:</div>
+                                    <pre class="raw-content">${formattedDesc}</pre>
+                                </div>
+                            </div>
+                         </td>`;
+                html += "</tr>";
+            }
+            
+            tbody.innerHTML = html;
+        }
+
+        setInterval(updateLogs, 2000);
+        updateLogs();
+    </script>
+</body>
+</html>

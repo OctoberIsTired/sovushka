@@ -1,0 +1,22 @@
+# /root/sov/config/analyzer.yaml
+
+listen_addr: "0.0.0.0:5000"
+
+# Используем АБСОЛЮТНЫЙ путь к правилам
+rules_path: "/root/sov/config/rules.yaml"
+roles_path: "/root/sov/config/roles.yaml"
+
+# Используем АБСОЛЮТНЫЕ пути к логам
+audit_log_path: "/root/sov/logs/audit.log"
+alerts_log_path: "/root/sov/logs/alerts.log"
+danger_log_path: "/root/sov/logs/danger.log"
+
+tls_enabled: true
+tls_require_mtls: true
+
+# Используем АБСОЛЮТНЫЕ пути к сертификатам
+tls_ca_path: "/root/sov/config/pki/ca.crt"
+tls_cert_path: "/root/sov/config/pki/analyzer.crt"
+tls_key_path: "/root/sov/config/pki/analyzer.key"
+
+tls_server_name: "sov-analyzer"
